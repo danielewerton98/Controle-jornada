@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Jornada Logística</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f4f6f8; margin:0; padding:0; }
+    .container { max-width:600px; margin:auto; padding:20px; }
+    h1 { text-align:center; }
+    label { font-weight:bold; margin-top:10px; display:block; }
+    input, select, textarea, button {
+      width:100%; padding:12px; margin-top:5px; border-radius:8px; border:1px solid #ccc; font-size:16px;
+    }
+    button { background:#007bff; color:white; border:none; font-weight:bold; }
+    button:hover { background:#0056b3; }
+    .hidden { display:none; }
+    canvas { border:1px solid #ccc; border-radius:8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Controle de Jornada</h1>
+
+    <label>Nome Completo</label>
+    <input type="text" required>
+
+    <label>Placa do Cavalo</label>
+    <input type="text" required>
+
+    <label>Placa da Carreta</label>
+    <input type="text" required>
+
+    <label>Odômetro Atual</label>
+    <input type="number" required>
+
+    <label>Evento</label>
+    <select id="evento">
+      <option>Abertura de Jornada</option>
+      <option>Início de Pausa Refeição</option>
+      <option>Fim de Pausa Refeição</option>
+      <option>Chegada no Cliente (Portaria)</option>
+      <option>Entrada na Fábrica/Doca</option>
+      <option>Início de Carregamento/Descarga</option>
+      <option>Fim de Carregamento/Descarga</option>
+      <option>Fim de Jornada</option>
+    </select>
+
+    <div id="ociosidadeContainer" class="hidden">
+      <label>Houve espera indevida?</label>
+      <select id="ociosidade">
+        <option value="">Selecione</option>
+        <option value="nao">Não</option>
+        <option value="sim">Sim</option>
+      </select>
+
+      <div id="motivoContainer" class="hidden">
+        <label>Motivo da espera</label>
+        <select>
+          <option>Fila externa</option>
+          <option>Falta de conferente</option>
+          <option>Problema documental</option>
+          <option>Doca ocupada</option>
+          <option>Outros</option>
+        </select>
+      </div>
+    </div>
+
+    <label>Geolocalização</label>
+    <input type="text" id="localizacao" readonly>
+    <button type="button" onclick="getLocation()">Capturar Localização</button>
+
+    <label>Evidência (Foto)</label>
+    <input type="file" accept="image/*">
+
+    <label>Assinatura</label>
+    <canvas id="assinatura" width="300" height="150"></canvas>
+    <button type="button" onclick="limparAssinatura()">Limpar Assinatura</button>
+
+    <button type="submit">Enviar Registro</button>
+  </div>
+
+<script>
+  const evento = document.getElementById('evento');
+  const ociosidadeContainer = document.getElementById('ociosidadeContainer');
+  const ociosidade = document.getElementById('ociosidade');
+  const motivoContainer = document.getElementById('motivoContainer');
+
+  evento.addEventListener('change', () => {
+    const value = evento.value;
+    if (value.includes('Chegada') || value.includes('Entrada')) {
+      ociosidadeContainer.classList.remove('hidden');
+    } else {
+      ociosidadeContainer.classList.add('hidden');
+      motivoContainer.classList.add('hidden');
+    }
+  });
+
+  ociosidade.addEventListener('change', () => {
+    if (ociosidade.value === 'sim') {
+      motivoContainer.classList.remove('hidden');
+    } else {
+      motivoContainer.classList.add('hidden');
+    }
+  });
+
+  function getLocation() {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('localizacao').value = pos.coords.latitude + ', ' + pos.coords.longitude;
+      });
+    } else {
+      alert('Geolocalização não suportada');
+    }
+  }
+
+  const canvas = document.getElementById('assinatura');
+  const ctx = canvas.getContext('2d');
+  let desenhando = false;
+
+  canvas.addEventListener('mousedown', () => desenhando = true);
+  canvas.addEventListener('mouseup', () => desenhando = false);
+  canvas.addEventListener('mousemove', desenhar);
+
+  canvas.addEventListener('touchstart', () => desenhando = true);
+  canvas.addEventListener('touchend', () => desenhando = false);
+  canvas.addEventListener('touchmove', desenhar);
+
+  function desenhar(e) {
+    if (!desenhando) return;
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+  }
+
+  function limparAssinatura() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+</script>
+</body>
+</html>
